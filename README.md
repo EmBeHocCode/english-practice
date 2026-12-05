@@ -8,11 +8,17 @@ A minimal bilingual English learning app for daily life, work, IT, e-commerce, a
 
 ## Current delivery
 
-The initial React + TypeScript foundation includes one bilingual sample lesson, browser text-to-speech where supported, a short practice session with answer explanations, separate independent/assisted results, review of missed questions, and local browser progress. The app is usable on desktop and mobile.
+Version 0.2 provides a beginner foundation alongside the original conversation lesson:
 
-**This is a sample, not the full curriculum.** Content administration, Supabase content loading/authentication/cloud progress, adaptive spaced review, and the complete reviewed course materials are not implemented yet. The Supabase project has been provisioned, but this release does not query it or store learner data there.
+- 30 bilingual words/phrases in five groups: daily life, work, IT, e-commerce and gaming. Each has a word class, example, Vietnamese meaning and memory tip.
+- Vocabulary flashcards in both directions, local review scheduling (10 minutes after forgetting; 1/3/7/14 days after due recall), and word-to-meaning matching. Immediate repeated practice does not advance the review schedule.
+- Nine grammar lessons: pronouns/sentence structure, to be, articles/plurals, can, present simple, present continuous, past simple, will and be going to. Each includes formulas, usage, original bilingual examples, common errors and explained exercises (27 questions in total).
+- Five pronunciation sections with IPA, articulation guidance, word/phrase listening and slow/normal speech where browser voices are available. This does not assess microphone recordings.
+- Ten sentence-building exercises with Vietnamese prompts, token selection, structure hints, correction explanations and first-response results.
 
-Sample learning content is separate from the rendering code in `src/data/lesson.json`. The production content source will be Supabase, with an authenticated content editor so routine content changes do not require code edits.
+Progress and schedules are local to the browser. **Supabase content loading, authentication, cloud progress, the content editor and the complete PDF-derived curriculum remain pending.** The provisioned Supabase project is not queried by this release. Known-answer matching does not claim unrestricted free-text assessment.
+
+Content is separate from rendering in `src/data/foundation.ts` and `src/data/lesson.json`. The production content source will be Supabase, with an authenticated editor so routine content changes do not require code edits. Browser progress remains in the original conversation namespace plus a separate, validated foundation namespace.
 
 ## Local development
 

@@ -11,7 +11,7 @@ export default defineConfig({
           type: 'asset',
           fileName: 'version.json',
           source: JSON.stringify({
-            version: '0.1.0',
+            version: '0.2.0',
             commit: process.env.GITHUB_SHA ?? 'local',
             builtAt: new Date().toISOString(),
           }),

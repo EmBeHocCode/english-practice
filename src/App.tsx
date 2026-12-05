@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import lesson from './data/lesson.json'
 import {
+  FoundationProvider,
+  FoundationOverview,
+  GrammarView,
+  VocabularyView,
+  PronunciationView,
+  SentenceBuilder,
+} from './components/Foundation'
+import {
   emptyProgress,
   gradeAnswer,
   parseProgress,
@@ -9,14 +17,28 @@ import {
   type Progress,
 } from './lib/learning'
 
-type View = 'today' | 'learn' | 'review' | 'practice'
+type View =
+  | 'today'
+  | 'learn'
+  | 'review'
+  | 'practice'
+  | 'vocabulary'
+  | 'grammar'
+  | 'pronunciation'
+  | 'assembly'
 type Question = (typeof lesson.questions)[number]
 const storageKey = 'english-practice:sample-v1'
 const nav: { id: View; label: string; en: string; icon: string }[] = [
   { id: 'today', label: 'Hôm nay', en: 'Your daily space', icon: 'home' },
-  { id: 'learn', label: 'Học từng chút', en: 'Learn', icon: 'book' },
-  { id: 'review', label: 'Ôn để nhớ', en: 'Review', icon: 'repeat' },
-  { id: 'practice', label: 'Thử dùng ngay', en: 'Practice', icon: 'chat' },
+  {
+    id: 'vocabulary',
+    label: 'Từ vựng & ôn từ',
+    en: 'Vocabulary',
+    icon: 'repeat',
+  },
+  { id: 'grammar', label: 'Ngữ pháp căn bản', en: 'Grammar', icon: 'book' },
+  { id: 'pronunciation', label: 'Phát âm', en: 'Pronunciation', icon: 'sound' },
+  { id: 'practice', label: 'Luyện tập', en: 'Practice', icon: 'chat' },
 ]
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -140,7 +162,7 @@ export default function App() {
       }))
     }
   }
-  function speak(text: string) {
+  function speak(text: string, rate = 0.85) {
     if (!('speechSynthesis' in window)) {
       setAudioWarning(
         'Trình duyệt này chưa hỗ trợ đọc câu. Bạn vẫn có thể đọc thành tiếng theo mẫu.',
@@ -149,8 +171,13 @@ export default function App() {
     }
     window.speechSynthesis.cancel()
     const speech = new SpeechSynthesisUtterance(text)
-    speech.lang = 'en-US'
-    speech.rate = 0.85
+    const voices = window.speechSynthesis.getVoices()
+    const voice =
+      voices.find((voice) => voice.lang.toLowerCase() === 'en-gb') ??
+      voices.find((voice) => voice.lang.toLowerCase().startsWith('en'))
+    if (voice) speech.voice = voice
+    speech.lang = voice?.lang ?? 'en-GB'
+    speech.rate = rate
     speech.onerror = (event) => {
       if (event.error !== 'interrupted' && event.error !== 'canceled')
         setAudioWarning(
@@ -173,515 +200,589 @@ export default function App() {
   )!
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main">
-        Đến nội dung chính
-      </a>
-      <aside className="sidebar">
-        <a
-          className="brand"
-          href="#"
-          onClick={(event) => {
-            event.preventDefault()
-            navigate('today')
-          }}
-          aria-label="English Practice — trang hôm nay"
-        >
-          <span className="brand-mark">
-            ep<span>.</span>
-          </span>
-          <span>
-            English
-            <br />
-            <strong>Practice</strong>
-          </span>
+    <FoundationProvider>
+      <div className="app-shell">
+        <a className="skip-link" href="#main">
+          Đến nội dung chính
         </a>
-        <div className="sidebar-caption">GÓC HỌC CỦA BẠN</div>
-        <nav aria-label="Điều hướng chính">
-          {nav.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${view === item.id ? 'active' : ''}`}
-              aria-current={view === item.id ? 'page' : undefined}
-              onClick={() => navigate(item.id)}
-            >
-              <Icon name={item.icon} />
-              <span>
-                {item.label}
-                <small>{item.en}</small>
-              </span>
-              {item.id === 'review' && needsReview > 0 && (
-                <span className="nav-count">{needsReview}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-note">
-          <span className="tiny-dot" />
-          Từng chút, mỗi ngày.<p>Một câu dùng được cũng là một bước tiến.</p>
-        </div>
-        <div className="sidebar-footer">Phiên bản học mẫu · 0.1</div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <span>KHÔNG GIAN HỌC TẬP</span>
-          <div className="language-tag">
-            EN <span>↔</span> VI
-          </div>
-        </header>
-        <main id="main" className="main-content">
-          {saveWarning && (
-            <div className="notice" role="status">
-              Trình duyệt đang chặn lưu dữ liệu. Bạn vẫn học được, nhưng kết quả
-              buổi này có thể mất khi đóng trang.
-            </div>
-          )}
-          {view === 'today' && (
-            <>
-              <div className="eyebrow">LET'S TAKE A SMALL STEP</div>
-              <h1 tabIndex={-1} ref={headingRef}>
-                Học một chút.
-                <br />
-                <span>Dùng được mỗi ngày.</span>
-              </h1>
-              <p className="lead">
-                Tiếng Anh cho cuộc sống, công việc và những trận game.
-                <br className="desktop-break" /> Bắt đầu bằng một câu đơn giản
-                hôm nay.
-              </p>
-              <section className="daily-card" aria-labelledby="daily-title">
-                <div className="daily-copy">
-                  <div className="card-kicker">
-                    <span className="pill">BÀI HỌC MẪU</span>
-                    <span>
-                      <Icon name="clock" size={15} />
-                      {lesson.duration}
-                    </span>
-                  </div>
-                  <h2 id="daily-title">{lesson.title}</h2>
-                  <p className="english-subtitle" lang="en">
-                    {lesson.subtitle}
-                  </p>
-                  <p>5 mẫu câu · 3 câu luyện · Giải thích Anh–Việt</p>
-                  <button className="primary" onClick={() => navigate('learn')}>
-                    {progress.learned ? 'Xem lại bài học' : 'Bắt đầu bài học'}
-                    <Icon name="arrow" size={18} />
-                  </button>
-                </div>
-                <div className="daily-example">
-                  <div className="quote-mark">“</div>
-                  <p lang="en">
-                    Could you repeat
-                    <br />
-                    that, please?
-                  </p>
-                  <span>Bạn nhắc lại giúp tôi được không?</span>
-                  <div className="example-line" />
-                </div>
-              </section>
-              <div className="two-columns">
-                <section className="panel" aria-labelledby="progress-title">
-                  <div className="section-heading">
-                    <h2 id="progress-title">Nhìn lại một chút</h2>
-                    <span className="muted">Buổi gần nhất</span>
-                  </div>
-                  {summary ? (
-                    <>
-                      <div className="stats">
-                        <div>
-                          <strong>
-                            {summary.independent}
-                            <small>/{summary.total}</small>
-                          </strong>
-                          <span>Tự trả lời đúng</span>
-                        </div>
-                        <div>
-                          <strong>{summary.assisted}</strong>
-                          <span>Cần gợi ý</span>
-                        </div>
-                        <div>
-                          <strong>{summary.revisit}</strong>
-                          <span>Cần học lại</span>
-                        </div>
-                      </div>
-                      <button
-                        className="text-button"
-                        onClick={() => navigate('review')}
-                      >
-                        Ôn những câu cần nhớ
-                        <Icon name="arrow" size={16} />
-                      </button>
-                    </>
-                  ) : (
-                    <div className="empty-progress">
-                      <span className="icon-circle">
-                        <Icon name="book" size={22} />
-                      </span>
-                      <p>
-                        Buổi học đầu tiên đang chờ bạn.
-                        <small>
-                          Kết quả sẽ hiện sau khi hoàn thành bài luyện.
-                        </small>
-                      </p>
-                    </div>
-                  )}
-                  <p className="storage-note">
-                    Tiến độ bản mẫu được lưu trên trình duyệt này.
-                  </p>
-                </section>
-                <section className="panel memory-panel">
-                  <div className="section-heading">
-                    <h2>Một mẹo nhỏ</h2>
-                    <Icon name="bulb" />
-                  </div>
-                  <h3>Nhớ cả cụm, rồi đổi tình huống.</h3>
-                  <p lang="en">
-                    Can you help me <strong>with this task?</strong>
-                  </p>
-                  <p className="muted">
-                    Thay phần in đậm bằng <span lang="en">with this order</span>{' '}
-                    hoặc <span lang="en">with this game</span>. Bạn vừa có thêm
-                    hai câu để dùng.
-                  </p>
-                </section>
-              </div>
-              <section
-                className="context-section"
-                aria-labelledby="context-title"
+        <aside className="sidebar">
+          <a
+            className="brand"
+            href="#"
+            onClick={(event) => {
+              event.preventDefault()
+              navigate('today')
+            }}
+            aria-label="English Practice — trang hôm nay"
+          >
+            <span className="brand-mark">
+              ep<span>.</span>
+            </span>
+            <span>
+              English
+              <br />
+              <strong>Practice</strong>
+            </span>
+          </a>
+          <div className="sidebar-caption">GÓC HỌC CỦA BẠN</div>
+          <nav aria-label="Điều hướng chính">
+            {nav.map((item) => (
+              <button
+                key={item.id}
+                className={`nav-item ${view === item.id || (item.id === 'practice' && ['learn', 'review', 'assembly'].includes(view)) ? 'active' : ''}`}
+                aria-current={
+                  view === item.id ||
+                  (item.id === 'practice' &&
+                    ['learn', 'review', 'assembly'].includes(view))
+                    ? 'page'
+                    : undefined
+                }
+                onClick={() => navigate(item.id)}
               >
-                <div className="section-heading">
-                  <h2 id="context-title">Một mẫu câu, nhiều tình huống</h2>
-                  <span className="muted">Chạm để xem ví dụ</span>
-                </div>
-                <div className="context-buttons">
-                  {['Công việc', 'CNTT', 'Thương mại điện tử', 'Game'].map(
-                    (context) => (
-                      <button
-                        key={context}
-                        className={
-                          selectedContext === context ? 'selected' : ''
-                        }
-                        aria-pressed={selectedContext === context}
-                        onClick={() => setSelectedContext(context)}
-                      >
-                        {context}
-                      </button>
-                    ),
-                  )}
-                </div>
-                <div className="context-example">
-                  <p lang="en">{contextPhrase.en}</p>
-                  <p>{contextPhrase.vi}</p>
-                </div>
-              </section>
-            </>
-          )}
-          {view === 'learn' && (
-            <>
-              <div className="eyebrow">LEARN · HỌC TỪNG CHÚT</div>
-              <h1 className="compact-heading" tabIndex={-1} ref={headingRef}>
-                {lesson.title}
-              </h1>
-              <p className="lead">{lesson.intro}</p>
-              <section className="pattern-box">
-                <span className="label">MẪU CÂU HÔM NAY</span>
-                <h2>{lesson.pattern}</h2>
-                <p>{lesson.patternMeaning}</p>
-              </section>
-              <div className="lesson-progress">
+                <Icon name={item.icon} />
                 <span>
-                  Mẫu câu {phraseIndex + 1} / {lesson.phrases.length}
+                  {item.label}
+                  <small>{item.en}</small>
                 </span>
-                <progress
-                  aria-label="Tiến độ mẫu câu"
-                  value={phraseIndex + 1}
-                  max={lesson.phrases.length}
-                />
+                {item.id === 'practice' && needsReview > 0 && (
+                  <span className="nav-count">{needsReview}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-note">
+            <span className="tiny-dot" />
+            Từng chút, mỗi ngày.<p>Một câu dùng được cũng là một bước tiến.</p>
+          </div>
+          <div className="sidebar-footer">Căn bản & thực hành · 0.2</div>
+        </aside>
+        <div className="main-shell">
+          <header className="topbar">
+            <span>KHÔNG GIAN HỌC TẬP</span>
+            <div className="language-tag">
+              EN <span>↔</span> VI
+            </div>
+          </header>
+          <main id="main" className="main-content">
+            {saveWarning && (
+              <div className="notice" role="status">
+                Trình duyệt đang chặn lưu dữ liệu. Bạn vẫn học được, nhưng kết
+                quả buổi này có thể mất khi đóng trang.
               </div>
-              <section className="phrase-card">
-                <div className="section-heading">
-                  <span className="pill">{phrase.context}</span>
-                  <button
-                    className="icon-button"
-                    onClick={() => speak(phrase.en)}
-                    aria-label="Nghe câu tiếng Anh"
-                  >
-                    <Icon name="sound" />
-                    Nghe câu
-                  </button>
-                </div>
-                <h2 lang="en">{phrase.en}</h2>
-                <button
-                  className="text-button translation-toggle"
-                  aria-expanded={showTranslation}
-                  onClick={() => setShowTranslation((v) => !v)}
-                >
-                  {showTranslation
-                    ? 'Ẩn nghĩa để tự nhớ'
-                    : 'Xem nghĩa tiếng Việt'}
-                </button>
-                {showTranslation && (
-                  <p className="phrase-translation">{phrase.vi}</p>
-                )}
-                <div className="phrase-note">
-                  <Icon name="bulb" />
-                  <p>{phrase.note}</p>
-                </div>
-                {audioWarning && (
-                  <p className="notice" role="status">
-                    {audioWarning}
-                  </p>
-                )}
-                <div className="lesson-controls">
-                  <button
-                    className="secondary"
-                    disabled={phraseIndex === 0}
-                    onClick={() => {
-                      setPhraseIndex((i) => i - 1)
-                      setShowTranslation(true)
-                    }}
-                  >
-                    Câu trước
-                  </button>
-                  {phraseIndex < lesson.phrases.length - 1 ? (
+            )}
+            {audioWarning && ['vocabulary', 'pronunciation'].includes(view) && (
+              <div className="notice" role="status">
+                {audioWarning}
+              </div>
+            )}
+            {view === 'vocabulary' && <VocabularyView onSpeak={speak} />}
+            {view === 'grammar' && <GrammarView />}
+            {view === 'pronunciation' && <PronunciationView onSpeak={speak} />}
+            {view === 'assembly' && <SentenceBuilder />}
+            {view === 'today' && (
+              <>
+                <div className="eyebrow">LET'S TAKE A SMALL STEP</div>
+                <h1 tabIndex={-1} ref={headingRef}>
+                  Ôn lại căn bản.
+                  <br />
+                  <span>Dùng được mỗi ngày.</span>
+                </h1>
+                <p className="lead">
+                  Từ vựng, to be, các thì và cách phát âm — có cả Anh và Việt.
+                  <br className="desktop-break" /> Học một ý, tự thử, rồi dùng
+                  trong cuộc sống và công việc.
+                </p>
+                <FoundationOverview
+                  onVocabulary={() => navigate('vocabulary')}
+                  onGrammar={() => navigate('grammar')}
+                  onPronunciation={() => navigate('pronunciation')}
+                  onAssembly={() => navigate('assembly')}
+                />
+                <section className="daily-card" aria-labelledby="daily-title">
+                  <div className="daily-copy">
+                    <div className="card-kicker">
+                      <span className="pill">THỰC HÀNH HỘI THOẠI</span>
+                      <span>
+                        <Icon name="clock" size={15} />
+                        {lesson.duration}
+                      </span>
+                    </div>
+                    <h2 id="daily-title">{lesson.title}</h2>
+                    <p className="english-subtitle" lang="en">
+                      {lesson.subtitle}
+                    </p>
+                    <p>5 mẫu câu · 3 câu luyện · Giải thích Anh–Việt</p>
                     <button
                       className="primary"
+                      onClick={() => navigate('learn')}
+                    >
+                      {progress.learned ? 'Xem lại bài học' : 'Bắt đầu bài học'}
+                      <Icon name="arrow" size={18} />
+                    </button>
+                  </div>
+                  <div className="daily-example">
+                    <div className="quote-mark">“</div>
+                    <p lang="en">
+                      Could you repeat
+                      <br />
+                      that, please?
+                    </p>
+                    <span>Bạn nhắc lại giúp tôi được không?</span>
+                    <div className="example-line" />
+                  </div>
+                </section>
+                <div className="two-columns">
+                  <section className="panel" aria-labelledby="progress-title">
+                    <div className="section-heading">
+                      <h2 id="progress-title">Nhìn lại một chút</h2>
+                      <span className="muted">Buổi gần nhất</span>
+                    </div>
+                    {summary ? (
+                      <>
+                        <div className="stats">
+                          <div>
+                            <strong>
+                              {summary.independent}
+                              <small>/{summary.total}</small>
+                            </strong>
+                            <span>Tự trả lời đúng</span>
+                          </div>
+                          <div>
+                            <strong>{summary.assisted}</strong>
+                            <span>Cần gợi ý</span>
+                          </div>
+                          <div>
+                            <strong>{summary.revisit}</strong>
+                            <span>Cần học lại</span>
+                          </div>
+                        </div>
+                        <button
+                          className="text-button"
+                          onClick={() => navigate('review')}
+                        >
+                          Ôn những câu cần nhớ
+                          <Icon name="arrow" size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <div className="empty-progress">
+                        <span className="icon-circle">
+                          <Icon name="book" size={22} />
+                        </span>
+                        <p>
+                          Buổi học đầu tiên đang chờ bạn.
+                          <small>
+                            Kết quả sẽ hiện sau khi hoàn thành bài luyện.
+                          </small>
+                        </p>
+                      </div>
+                    )}
+                    <p className="storage-note">
+                      Tiến độ được lưu trên trình duyệt này.
+                    </p>
+                  </section>
+                  <section className="panel memory-panel">
+                    <div className="section-heading">
+                      <h2>Một mẹo nhỏ</h2>
+                      <Icon name="bulb" />
+                    </div>
+                    <h3>Nhớ cả cụm, rồi đổi tình huống.</h3>
+                    <p lang="en">
+                      Can you help me <strong>with this task?</strong>
+                    </p>
+                    <p className="muted">
+                      Thay phần in đậm bằng{' '}
+                      <span lang="en">with this order</span> hoặc{' '}
+                      <span lang="en">with this game</span>. Bạn vừa có thêm hai
+                      câu để dùng.
+                    </p>
+                  </section>
+                </div>
+                <section
+                  className="context-section"
+                  aria-labelledby="context-title"
+                >
+                  <div className="section-heading">
+                    <h2 id="context-title">Một mẫu câu, nhiều tình huống</h2>
+                    <span className="muted">Chạm để xem ví dụ</span>
+                  </div>
+                  <div className="context-buttons">
+                    {['Công việc', 'CNTT', 'Thương mại điện tử', 'Game'].map(
+                      (context) => (
+                        <button
+                          key={context}
+                          className={
+                            selectedContext === context ? 'selected' : ''
+                          }
+                          aria-pressed={selectedContext === context}
+                          onClick={() => setSelectedContext(context)}
+                        >
+                          {context}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <div className="context-example">
+                    <p lang="en">{contextPhrase.en}</p>
+                    <p>{contextPhrase.vi}</p>
+                  </div>
+                </section>
+              </>
+            )}
+            {view === 'learn' && (
+              <>
+                <div className="eyebrow">LEARN · HỌC TỪNG CHÚT</div>
+                <h1 className="compact-heading" tabIndex={-1} ref={headingRef}>
+                  {lesson.title}
+                </h1>
+                <p className="lead">{lesson.intro}</p>
+                <section className="pattern-box">
+                  <span className="label">MẪU CÂU HÔM NAY</span>
+                  <h2>{lesson.pattern}</h2>
+                  <p>{lesson.patternMeaning}</p>
+                </section>
+                <div className="lesson-progress">
+                  <span>
+                    Mẫu câu {phraseIndex + 1} / {lesson.phrases.length}
+                  </span>
+                  <progress
+                    aria-label="Tiến độ mẫu câu"
+                    value={phraseIndex + 1}
+                    max={lesson.phrases.length}
+                  />
+                </div>
+                <section className="phrase-card">
+                  <div className="section-heading">
+                    <span className="pill">{phrase.context}</span>
+                    <button
+                      className="icon-button"
+                      onClick={() => speak(phrase.en)}
+                      aria-label="Nghe câu tiếng Anh"
+                    >
+                      <Icon name="sound" />
+                      Nghe câu
+                    </button>
+                  </div>
+                  <h2 lang="en">{phrase.en}</h2>
+                  <button
+                    className="text-button translation-toggle"
+                    aria-expanded={showTranslation}
+                    onClick={() => setShowTranslation((v) => !v)}
+                  >
+                    {showTranslation
+                      ? 'Ẩn nghĩa để tự nhớ'
+                      : 'Xem nghĩa tiếng Việt'}
+                  </button>
+                  {showTranslation && (
+                    <p className="phrase-translation">{phrase.vi}</p>
+                  )}
+                  <div className="phrase-note">
+                    <Icon name="bulb" />
+                    <p>{phrase.note}</p>
+                  </div>
+                  {audioWarning && (
+                    <p className="notice" role="status">
+                      {audioWarning}
+                    </p>
+                  )}
+                  <div className="lesson-controls">
+                    <button
+                      className="secondary"
+                      disabled={phraseIndex === 0}
                       onClick={() => {
-                        setPhraseIndex((i) => i + 1)
+                        setPhraseIndex((i) => i - 1)
                         setShowTranslation(true)
                       }}
                     >
-                      Câu tiếp theo
-                      <Icon name="arrow" size={18} />
+                      Câu trước
                     </button>
-                  ) : (
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        setProgress((p) => ({ ...p, learned: true }))
-                        navigate('practice')
-                      }}
-                    >
-                      Chuyển sang luyện
-                      <Icon name="arrow" size={18} />
-                    </button>
-                  )}
-                </div>
-              </section>
-              <div className="learning-tip">
-                <Icon name="bulb" />
-                <p>
-                  <strong>Thử nhớ trước khi nhìn.</strong> Đọc câu, ẩn nghĩa,
-                  rồi tự nói lại ý chính. Sau đó đổi một chi tiết để câu nói
-                  đúng với bạn.
-                </p>
-              </div>
-            </>
-          )}
-          {(view === 'review' || view === 'practice') && (
-            <>
-              <div className="eyebrow">
-                {view === 'review'
-                  ? 'REVIEW · ÔN ĐỂ NHỚ'
-                  : 'PRACTICE · THỬ DÙNG NGAY'}
-              </div>
-              <h1 className="compact-heading" tabIndex={-1} ref={headingRef}>
-                {view === 'review'
-                  ? 'Gặp lại, để nhớ hơn.'
-                  : 'Đến lượt bạn nói.'}
-              </h1>
-              <p className="lead">
-                Từ một ý tiếng Việt, thử viết câu tiếng Anh của bạn.
-              </p>
-              {!quiz && (
-                <section className="panel quiz-intro">
-                  <span className="icon-circle">
-                    <Icon
-                      name={view === 'review' ? 'repeat' : 'chat'}
-                      size={28}
-                    />
-                  </span>
-                  <h2>
-                    {view === 'review' && needsReview
-                      ? `${needsReview} câu cần gặp lại`
-                      : 'Luyện 3 câu trong bài mẫu'}
-                  </h2>
-                  <p>
-                    {view === 'review' && needsReview
-                      ? 'Ưu tiên những câu bạn từng sai hoặc cần gợi ý trong buổi gần nhất.'
-                      : 'Tình huống đăng nhập, hỏi đơn hàng và nhờ nhắc lại.'}
-                  </p>
-                  <div className="mini-note">
-                    Tự thử trước → Xem gợi ý nếu cần → Đọc lời giải → Dùng lại
-                  </div>
-                  <button className="primary" onClick={() => startQuiz(view)}>
-                    {view === 'review' ? 'Bắt đầu ôn' : 'Bắt đầu luyện'}
-                    <Icon name="arrow" size={18} />
-                  </button>
-                  <p className="storage-note">
-                    Bản mẫu chấp nhận những cách diễn đạt đã liệt kê trong đáp
-                    án. Câu viết tự do khác có thể cần tự đối chiếu lời giải.
-                  </p>
-                </section>
-              )}
-              {quiz && !finished && question && (
-                <section className="quiz-card">
-                  <div className="section-heading">
-                    <span className="label">
-                      CÂU {attempts.length + 1} / {quiz.length}
-                    </span>
-                    <span className="muted">Viết bằng tiếng Anh</span>
-                  </div>
-                  <progress
-                    aria-label="Tiến độ bài luyện"
-                    value={attempts.length}
-                    max={quiz.length}
-                  />
-                  <h2>{question.prompt}</h2>
-                  <form onSubmit={submitAnswer}>
-                    <label htmlFor="answer">Câu trả lời của bạn</label>
-                    <textarea
-                      id="answer"
-                      lang="en"
-                      value={input}
-                      onChange={(event) => setInput(event.target.value)}
-                      disabled={!!feedback}
-                      autoCapitalize="sentences"
-                      autoComplete="off"
-                      spellCheck={false}
-                      placeholder="Thử viết một câu…"
-                      rows={3}
-                      autoFocus
-                    />
-                    <div className="answer-actions">
+                    {phraseIndex < lesson.phrases.length - 1 ? (
                       <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => setHinted(true)}
-                        disabled={hinted || !!feedback}
+                        className="primary"
+                        onClick={() => {
+                          setPhraseIndex((i) => i + 1)
+                          setShowTranslation(true)
+                        }}
                       >
-                        <Icon name="bulb" size={17} />
-                        {hinted ? 'Đã mở gợi ý' : 'Cho tôi một gợi ý'}
-                      </button>
-                      {!feedback && (
-                        <button
-                          className="primary"
-                          type="submit"
-                          disabled={!input.trim()}
-                        >
-                          Kiểm tra câu trả lời
-                        </button>
-                      )}
-                    </div>
-                  </form>
-                  {hinted && !feedback && (
-                    <p className="hint" role="status">
-                      {question.hint}
-                    </p>
-                  )}
-                  {feedback && (
-                    <div
-                      className={`feedback ${feedback.correct ? 'correct' : 'revisit'}`}
-                      role="status"
-                    >
-                      <strong>
-                        {feedback.correct
-                          ? feedback.hinted
-                            ? 'Đúng với sự hỗ trợ của gợi ý.'
-                            : 'Đúng rồi, bạn đã tự nhớ được.'
-                          : 'Mình xem lại cấu trúc một chút nhé.'}
-                      </strong>
-                      <p className="correct-answer" lang="en">
-                        {question.canonical}
-                      </p>
-                      <p>{question.translation}</p>
-                      <div className="explanation">
-                        <strong>Vì sao?</strong>
-                        <p>{question.explanation}</p>
-                        <strong>Mẹo nhớ</strong>
-                        <p>{question.tip}</p>
-                      </div>
-                      <button className="primary" onClick={nextQuestion}>
-                        {attempts.length + 1 === quiz.length
-                          ? 'Xem kết quả buổi luyện'
-                          : 'Thử câu tiếp theo'}
+                        Câu tiếp theo
                         <Icon name="arrow" size={18} />
                       </button>
-                    </div>
-                  )}
+                    ) : (
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          setProgress((p) => ({ ...p, learned: true }))
+                          navigate('practice')
+                        }}
+                      >
+                        Chuyển sang luyện
+                        <Icon name="arrow" size={18} />
+                      </button>
+                    )}
+                  </div>
                 </section>
-              )}
-              {quiz && finished && (
-                <section className="panel result-panel">
-                  <span className="icon-circle success">
-                    <Icon name="check" size={28} />
-                  </span>
-                  <h2>Bạn vừa hoàn thành một bước.</h2>
+                <div className="learning-tip">
+                  <Icon name="bulb" />
                   <p>
-                    Kết quả lần trả lời đầu tiên của mỗi câu trong buổi này.
+                    <strong>Thử nhớ trước khi nhìn.</strong> Đọc câu, ẩn nghĩa,
+                    rồi tự nói lại ý chính. Sau đó đổi một chi tiết để câu nói
+                    đúng với bạn.
                   </p>
-                  <div className="stats">
-                    <div>
-                      <strong>
-                        {result.independent}
-                        <small>/{result.total}</small>
-                      </strong>
-                      <span>Tự trả lời đúng</span>
-                    </div>
-                    <div>
-                      <strong>{result.assisted}</strong>
-                      <span>Đúng nhờ gợi ý</span>
-                    </div>
-                    <div>
-                      <strong>{result.revisit}</strong>
-                      <span>Cần học lại</span>
-                    </div>
-                  </div>
-                  <p className="muted">
-                    Nhìn lời giải giúp bạn sửa câu. Thử lại ở một buổi khác sẽ
-                    giúp kiểm tra xem bạn còn nhớ không.
-                  </p>
-                  {attempts
-                    .filter((a) => !a.correct || a.hinted)
-                    .map((attempt) => {
-                      const q = quiz.find((q) => q.id === attempt.questionId)!
-                      return (
-                        <div className="result-answer" key={q.id}>
-                          <strong>{q.prompt}</strong>
-                          <p lang="en">{q.canonical}</p>
+                </div>
+              </>
+            )}
+            {(view === 'review' || view === 'practice') && (
+              <>
+                <div className="eyebrow">
+                  {view === 'review'
+                    ? 'REVIEW · ÔN ĐỂ NHỚ'
+                    : 'PRACTICE · THỬ DÙNG NGAY'}
+                </div>
+                <h1 className="compact-heading" tabIndex={-1} ref={headingRef}>
+                  {view === 'review'
+                    ? 'Gặp lại, để nhớ hơn.'
+                    : 'Luyện câu, dùng điều vừa học.'}
+                </h1>
+                <p className="lead">
+                  Từ một ý tiếng Việt, thử viết câu tiếng Anh của bạn.
+                </p>
+                {!quiz && (
+                  <>
+                    {view === 'practice' && (
+                      <div className="practice-paths">
+                        <button
+                          className="foundation-entry"
+                          onClick={() => navigate('assembly')}
+                        >
+                          <strong>Ghép từ thành câu</strong>
                           <span>
-                            {attempt.correct
-                              ? 'Đã dùng gợi ý · nên ôn lại'
-                              : 'Cần ôn lại cấu trúc'}
+                            10 câu từ ý tiếng Việt · có công thức và lời giải
                           </span>
+                          <small>Bắt đầu ghép câu →</small>
+                        </button>
+                        <button
+                          className="foundation-entry"
+                          onClick={() => navigate('grammar')}
+                        >
+                          <strong>Luyện ngữ pháp theo bài</strong>
+                          <span>
+                            To be, công thức cơ bản và các thì · 27 câu
+                          </span>
+                          <small>Chọn bài ngữ pháp →</small>
+                        </button>
+                        <button
+                          className="foundation-entry"
+                          onClick={() => navigate('vocabulary')}
+                        >
+                          <strong>Ôn từ & ghép nghĩa</strong>
+                          <span>30 từ/cụm · 5 chủ đề · thẻ nhớ có lịch ôn</span>
+                          <small>Chọn nhóm từ vựng →</small>
+                        </button>
+                      </div>
+                    )}
+                    <section className="panel quiz-intro">
+                      <span className="icon-circle">
+                        <Icon
+                          name={view === 'review' ? 'repeat' : 'chat'}
+                          size={28}
+                        />
+                      </span>
+                      <h2>
+                        {view === 'review' && needsReview
+                          ? `${needsReview} câu cần gặp lại`
+                          : 'Luyện hội thoại ngắn · 3 câu'}
+                      </h2>
+                      <p>
+                        {view === 'review' && needsReview
+                          ? 'Ưu tiên những câu bạn từng sai hoặc cần gợi ý trong buổi gần nhất.'
+                          : 'Tình huống đăng nhập, hỏi đơn hàng và nhờ nhắc lại.'}
+                      </p>
+                      <div className="mini-note">
+                        Tự thử trước → Xem gợi ý nếu cần → Đọc lời giải → Dùng
+                        lại
+                      </div>
+                      <button
+                        className="primary"
+                        onClick={() => startQuiz(view)}
+                      >
+                        {view === 'review' ? 'Bắt đầu ôn' : 'Bắt đầu luyện'}
+                        <Icon name="arrow" size={18} />
+                      </button>
+                      <p className="storage-note">
+                        Bài viết câu chấp nhận những cách diễn đạt đã liệt kê
+                        trong đáp án. Câu viết tự do khác có thể cần tự đối
+                        chiếu lời giải.
+                      </p>
+                      {view === 'practice' && progress.lastSession && (
+                        <button
+                          className="text-button"
+                          onClick={() => navigate('review')}
+                        >
+                          Ôn câu hội thoại cần nhớ →
+                        </button>
+                      )}
+                    </section>
+                  </>
+                )}
+                {quiz && !finished && question && (
+                  <section className="quiz-card">
+                    <div className="section-heading">
+                      <span className="label">
+                        CÂU {attempts.length + 1} / {quiz.length}
+                      </span>
+                      <span className="muted">Viết bằng tiếng Anh</span>
+                    </div>
+                    <progress
+                      aria-label="Tiến độ bài luyện"
+                      value={attempts.length}
+                      max={quiz.length}
+                    />
+                    <h2>{question.prompt}</h2>
+                    <form onSubmit={submitAnswer}>
+                      <label htmlFor="answer">Câu trả lời của bạn</label>
+                      <textarea
+                        id="answer"
+                        lang="en"
+                        value={input}
+                        onChange={(event) => setInput(event.target.value)}
+                        disabled={!!feedback}
+                        autoCapitalize="sentences"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="Thử viết một câu…"
+                        rows={3}
+                        autoFocus
+                      />
+                      <div className="answer-actions">
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => setHinted(true)}
+                          disabled={hinted || !!feedback}
+                        >
+                          <Icon name="bulb" size={17} />
+                          {hinted ? 'Đã mở gợi ý' : 'Cho tôi một gợi ý'}
+                        </button>
+                        {!feedback && (
+                          <button
+                            className="primary"
+                            type="submit"
+                            disabled={!input.trim()}
+                          >
+                            Kiểm tra câu trả lời
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                    {hinted && !feedback && (
+                      <p className="hint" role="status">
+                        {question.hint}
+                      </p>
+                    )}
+                    {feedback && (
+                      <div
+                        className={`feedback ${feedback.correct ? 'correct' : 'revisit'}`}
+                        role="status"
+                      >
+                        <strong>
+                          {feedback.correct
+                            ? feedback.hinted
+                              ? 'Đúng với sự hỗ trợ của gợi ý.'
+                              : 'Đúng rồi, bạn đã tự nhớ được.'
+                            : 'Mình xem lại cấu trúc một chút nhé.'}
+                        </strong>
+                        <p className="correct-answer" lang="en">
+                          {question.canonical}
+                        </p>
+                        <p>{question.translation}</p>
+                        <div className="explanation">
+                          <strong>Vì sao?</strong>
+                          <p>{question.explanation}</p>
+                          <strong>Mẹo nhớ</strong>
+                          <p>{question.tip}</p>
                         </div>
-                      )
-                    })}
-                  <div className="result-actions">
-                    <button
-                      className="primary"
-                      onClick={() => navigate('today')}
-                    >
-                      Về góc học hôm nay
-                      <Icon name="arrow" size={18} />
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => startQuiz(view)}
-                    >
-                      Luyện lại
-                    </button>
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-          <footer className="page-footer">
-            <span>Small steps. Real conversations.</span>
-            <span>Học để dùng, từng câu một.</span>
-          </footer>
-        </main>
+                        <button className="primary" onClick={nextQuestion}>
+                          {attempts.length + 1 === quiz.length
+                            ? 'Xem kết quả buổi luyện'
+                            : 'Thử câu tiếp theo'}
+                          <Icon name="arrow" size={18} />
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+                {quiz && finished && (
+                  <section className="panel result-panel">
+                    <span className="icon-circle success">
+                      <Icon name="check" size={28} />
+                    </span>
+                    <h2>Bạn vừa hoàn thành một bước.</h2>
+                    <p>
+                      Kết quả lần trả lời đầu tiên của mỗi câu trong buổi này.
+                    </p>
+                    <div className="stats">
+                      <div>
+                        <strong>
+                          {result.independent}
+                          <small>/{result.total}</small>
+                        </strong>
+                        <span>Tự trả lời đúng</span>
+                      </div>
+                      <div>
+                        <strong>{result.assisted}</strong>
+                        <span>Đúng nhờ gợi ý</span>
+                      </div>
+                      <div>
+                        <strong>{result.revisit}</strong>
+                        <span>Cần học lại</span>
+                      </div>
+                    </div>
+                    <p className="muted">
+                      Nhìn lời giải giúp bạn sửa câu. Thử lại ở một buổi khác sẽ
+                      giúp kiểm tra xem bạn còn nhớ không.
+                    </p>
+                    {attempts
+                      .filter((a) => !a.correct || a.hinted)
+                      .map((attempt) => {
+                        const q = quiz.find((q) => q.id === attempt.questionId)!
+                        return (
+                          <div className="result-answer" key={q.id}>
+                            <strong>{q.prompt}</strong>
+                            <p lang="en">{q.canonical}</p>
+                            <span>
+                              {attempt.correct
+                                ? 'Đã dùng gợi ý · nên ôn lại'
+                                : 'Cần ôn lại cấu trúc'}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    <div className="result-actions">
+                      <button
+                        className="primary"
+                        onClick={() => navigate('today')}
+                      >
+                        Về góc học hôm nay
+                        <Icon name="arrow" size={18} />
+                      </button>
+                      <button
+                        className="secondary"
+                        onClick={() => startQuiz(view)}
+                      >
+                        Luyện lại
+                      </button>
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+            <footer className="page-footer">
+              <span>Small steps. Real conversations.</span>
+              <span>Học để dùng, từng câu một.</span>
+            </footer>
+          </main>
+        </div>
       </div>
-    </div>
+    </FoundationProvider>
   )
 }

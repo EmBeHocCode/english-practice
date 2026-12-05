@@ -1,7 +1,7 @@
 {
   "name": "english-practice",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "tsc --noEmit",
-    "test": "node --test src/lib/learning.test.ts",
+    "test": "node --test src/lib/learning.test.ts src/lib/foundation.test.ts",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },

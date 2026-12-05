@@ -22,8 +22,12 @@ Production learning content belongs in Supabase, not in React components. A cont
 
 Public visitors can try published lessons; authentication enables cloud progress. An admin role manages content. Database policies enforce ownership of progress and administrative access independently of the UI. Protected assessments must be graded server-side rather than exposing private answer keys.
 
-## Initial release status
+## Current release status (0.2)
 
-Implemented: one sample lesson loaded from a separate JSON file, five phrases, three practice questions, explicit answer explanations, basic local review and local progress. Deployment checks, deployment history, status badge and published commit verification are included.
+Implemented: 30 vocabulary words/phrases with bilingual examples and memory tips; flashcards in both directions; local spaced review scheduling; word/meaning matching; nine grammar lessons with formulas, common errors and 27 explained questions; five pronunciation sections with IPA and articulation instructions; ten token-based sentence-building exercises; and the original five-phrase/three-question conversation lesson. First-response correctness is kept separate from hints and corrections. Original conversation progress is preserved.
 
-Pending: production Supabase schema/content integration, authentication and admin activation, cloud progress, content editor, adaptive review scheduling, complete course authoring, and assessment features beyond the sample.
+Review intervals start at 1/3/7/14 days, with a 10-minute revisit after forgetting. Early repeated recall does not increase a word's stage. This is a simple local schedule, not a validated prediction of mastery or a complete adaptive-memory model.
+
+Deployment checks, deployment history, status badge and published commit verification remain enabled. Grammar references link to British Council; IPA references link to Cambridge Dictionary. Examples and explanations are written for this app; no original PDFs are published.
+
+Pending: production Supabase schema/content integration, authentication and admin activation, cloud progress, content editor, complete course authoring, microphone assessment, and assessment beyond known answers.
