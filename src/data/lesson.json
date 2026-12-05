@@ -1,0 +1,89 @@
+{
+  "id": "asking-for-help-v1",
+  "title": "Nhờ giúp đỡ, nói cho rõ",
+  "subtitle": "Asking for help & clarification",
+  "level": "A1–A2",
+  "duration": "10 phút",
+  "intro": "Khi gặp một việc chưa hiểu, bạn có thể hỏi lại bằng một câu ngắn. Học mẫu câu, đổi ngữ cảnh, rồi tự thử dùng.",
+  "pattern": "Can you + động từ nguyên mẫu…?",
+  "patternMeaning": "Bạn có thể làm gì đó giúp tôi không?",
+  "tip": "Nhớ cả cụm “Can you help me…?” rồi thay phần cuối theo tình huống. Sau can / can't / can you, giữ động từ ở dạng nguyên mẫu.",
+  "phrases": [
+    {
+      "en": "Can you help me with this task?",
+      "vi": "Bạn giúp tôi việc này được không?",
+      "context": "Công việc",
+      "note": "help someone with something: giúp ai đó một việc."
+    },
+    {
+      "en": "Could you repeat that, please?",
+      "vi": "Bạn nhắc lại giúp tôi được không?",
+      "context": "Hằng ngày",
+      "note": "Could you…? là một cách nhờ lịch sự. Repeat nghĩa là nhắc lại."
+    },
+    {
+      "en": "I can't log in.",
+      "vi": "Tôi không đăng nhập được.",
+      "context": "CNTT",
+      "note": "log in là cụm động từ: đăng nhập. Sau can't dùng log, không dùng logging."
+    },
+    {
+      "en": "Can you check my order?",
+      "vi": "Bạn kiểm tra đơn hàng giúp tôi được không?",
+      "context": "Thương mại điện tử",
+      "note": "check my order: kiểm tra đơn hàng của tôi."
+    },
+    {
+      "en": "I can't hear you. Can you say that again?",
+      "vi": "Tôi không nghe được bạn. Bạn nói lại được không?",
+      "context": "Game",
+      "note": "Dùng khi tiếng mic không rõ hoặc bạn bỏ lỡ một câu nói."
+    }
+  ],
+  "questions": [
+    {
+      "id": "login",
+      "prompt": "Tôi không đăng nhập được.",
+      "hint": "I can't + cụm động từ “đăng nhập”.",
+      "answers": ["I can't log in", "I cannot log in"],
+      "canonical": "I can't log in.",
+      "translation": "Tôi không đăng nhập được.",
+      "explanation": "Sau can / can't dùng động từ nguyên mẫu: log in. Không dùng “can't logging in” hoặc “can't logs in”.",
+      "tip": "can't + hành động: can't log in, can't hear, can't connect."
+    },
+    {
+      "id": "order",
+      "prompt": "Bạn kiểm tra đơn hàng giúp tôi được không?",
+      "hint": "Can you + check + my order?",
+      "answers": [
+        "Can you check my order",
+        "Could you check my order",
+        "Can you check my order please",
+        "Could you check my order please"
+      ],
+      "canonical": "Can you check my order?",
+      "translation": "Bạn kiểm tra đơn hàng giúp tôi được không?",
+      "explanation": "Dùng Can you / Could you + check để nhờ kiểm tra. “My order” là đơn hàng của tôi. Có thể thêm please cho lịch sự.",
+      "tip": "Đổi my order thành this file / the price / your mic để dùng lại cùng mẫu câu."
+    },
+    {
+      "id": "repeat",
+      "prompt": "Bạn nhắc lại giúp tôi được không?",
+      "hint": "Could you + repeat + that + please?",
+      "answers": [
+        "Could you repeat that please",
+        "Can you repeat that please",
+        "Could you repeat that",
+        "Can you repeat that",
+        "Could you say that again please",
+        "Can you say that again please",
+        "Could you say that again",
+        "Can you say that again"
+      ],
+      "canonical": "Could you repeat that, please?",
+      "translation": "Bạn nhắc lại giúp tôi được không?",
+      "explanation": "Repeat that và say that again đều diễn đạt việc nhắc lại. Could you…? giúp lời nhờ nhẹ nhàng, lịch sự hơn.",
+      "tip": "Nhớ câu này như một công cụ cứu hộ khi nghe chưa kịp; bạn có thể dùng trong họp hoặc lúc chơi game."
+    }
+  ]
+}
